@@ -185,10 +185,18 @@ class Browser:
 
     def fetch_state(self, url: str):
         page = self._page
-        page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+        resp = page.goto(url, wait_until="domcontentloaded", timeout=60_000)
         try:
             page.wait_for_function("() => !!window.__INITIAL_STATE__", timeout=30_000)
         except Exception:
+            # Say what came back instead, so a block is distinguishable from a layout change.
+            try:
+                body = page.evaluate("() => document.body ? document.body.innerText.slice(0, 200) : ''")
+                log(f"  got HTTP {resp.status if resp else '?'}, server={resp.headers.get('server') if resp else '?'}, "
+                    f"cf-ray={'yes' if resp and resp.headers.get('cf-ray') else 'no'}, "
+                    f"title={page.title()!r}, text={' '.join(body.split())!r}")
+            except Exception as e:
+                log(f"  (couldn't inspect page: {e!r})")
             return None
         return page.evaluate(
             "() => ({showtimesFunctionalApi: window.__INITIAL_STATE__.showtimesFunctionalApi})"
