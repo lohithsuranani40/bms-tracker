@@ -1,0 +1,37 @@
+# BMS tracker config. Edits are picked up on the next check; no restart needed.
+
+poll_minutes: 3          # how often to check (keep it >= 2 to stay polite)
+
+browser:
+  channel: msedge        # your installed Edge ("chrome" for Google Chrome)
+  headless: true         # set false if showtimes stop loading (lets you see the page)
+
+# In the cloud (GitHub Actions), leave the tokens below EMPTY and put them in
+# the repo's Settings > Secrets instead: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
+# WHATSAPP_PHONE, CALLMEBOT_APIKEY, NTFY_TOPIC. Secrets override these values.
+notify:
+  desktop: true          # Windows toast with an alarm sound (PC only)
+  open_browser: true     # open the booking page when a show appears (PC only)
+  ntfy_topic: ""         # phone push: install the ntfy app, subscribe to a hard-to-guess topic, put it here
+  telegram:
+    bot_token: ""        # from @BotFather
+    chat_id: ""          # get it with: python bms_tracker.py telegram-chat-id <bot-token>
+  whatsapp:              # via CallMeBot (free, personal use)
+    phone: ""            # with country code, e.g. +919876543210
+    callmebot_apikey: ""
+
+watches:
+  # url: any BookMyShow movie page for your city + language version.
+  # dates: YYYY-MM-DD. Past dates are skipped automatically.
+  # theatres: part of the theatre name ("AMB", "Prasads") or its BMS code ("AMBH").
+  #           Leave empty to match every theatre in the city.
+  # formats: optional, part of the screen/format text ("IMAX", "DOLBY", "4DX").
+  # time_after / time_before: optional, 24h "HH:MM".
+  - name: Avengers Doomsday
+    url: https://in.bookmyshow.com/movies/hyderabad/avengers-doomsday/ET00439706
+    dates: [2026-12-25, 2026-12-26]
+    theatres: ["AMB", "Prasads"]
+    formats: []
+    time_after: "09:00"
+    time_before: "23:59"
+    enabled: true
