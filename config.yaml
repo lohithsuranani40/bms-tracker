@@ -21,17 +21,21 @@ notify:
     callmebot_apikey: ""
 
 watches:
-  # url: any BookMyShow movie page for your city + language version.
-  # dates: YYYY-MM-DD. Past dates are skipped automatically.
-  # theatres: part of the theatre name ("AMB", "Prasads") or its BMS code ("AMBH").
-  #           Leave empty to match every theatre in the city.
-  # formats: optional, part of the screen/format text ("IMAX", "DOLBY", "4DX").
-  # time_after / time_before: optional, 24h "HH:MM".
+  # url:   any BookMyShow movie page for your city + language version.
+  # dates: YYYY-MM-DD list. Leave it out to check the next `days_ahead` days (default 7).
+  # rules: which theatres, and optionally which format at each ("theatre:format").
+  #          "Prasads:PCX"  = only PCX screens at Prasads
+  #          "AMB:*"        = any format at AMB  (same as just "AMB")
+  #        A show alerts if it matches ANY rule. Leave out to match every theatre.
+  #        (theatres: [...] + formats: [...] still work if you prefer them.)
+  # times: optional presets: morning (6-12), afternoon (12-16), evening (16-19),
+  #        night (19-24), late night (0-6). Or use time_after / time_before "HH:MM".
+  #
+  # You get an alert when: a date opens (loud), a new theatre opens (loud),
+  # a sold-out show becomes available again (loud), or new shows are added.
   - name: Avengers Doomsday
     url: https://in.bookmyshow.com/movies/hyderabad/avengers-doomsday/ET00439706
     dates: [2026-12-25, 2026-12-26]
-    theatres: ["AMB", "Prasads"]
-    formats: []
-    time_after: "09:00"
-    time_before: "23:59"
+    rules: ["AMB:*", "Prasads:PCX", "Allu:*"]
+    times: []
     enabled: true

@@ -130,26 +130,97 @@ def _hhmm(s) -> str:
     return s.zfill(4)
 
 
+TIME_PRESETS = {  # 24h [start, end)
+    "morning": ("0600", "1200"),
+    "afternoon": ("1200", "1600"),
+    "evening": ("1600", "1900"),
+    "night": ("1900", "2400"),
+    "late night": ("0000", "0600"),
+}
+
+
+def _theatre_hit(show: dict, theatre: str) -> bool:
+    t = theatre.strip().lower()
+    return t in show["venue_name"].lower() or t == show["venue_code"].lower()
+
+
+def _rule_hit(show: dict, rule: str) -> bool:
+    """'Prasads:PCX' = PCX screens at Prasads; 'AMB:*' or 'AMB' = any format at AMB."""
+    theatre, _, fmt = rule.partition(":")
+    fmt = fmt.strip()
+    if not _theatre_hit(show, theatre):
+        return False
+    return fmt in ("", "*") or fmt.lower() in show["format"].lower()
+
+
 def matches(show: dict, watch: dict, date_code: str) -> bool:
     # BMS quietly serves the nearest open date when the requested one isn't
     # open yet, so every show must be checked against the date we asked for.
     if show["date_code"] != date_code:
         return False
-    if show["status"] == "sold out" and not watch.get("include_sold_out", False):
-        return False
-    theatres = [t.lower() for t in (watch.get("theatres") or [])]
-    if theatres:
-        name, code = show["venue_name"].lower(), show["venue_code"].lower()
-        if not any(t in name or t == code for t in theatres):
+    # Sold-out shows are kept (and tracked) so we can alert when they free up;
+    # they're filtered out of "new show" alerts in classify_changes.
+    rules = watch.get("rules") or []
+    if rules:
+        if not any(_rule_hit(show, r) for r in rules):
             return False
-    formats = [f.lower() for f in (watch.get("formats") or [])]
-    if formats and not any(f in show["format"].lower() for f in formats):
+    else:
+        theatres = watch.get("theatres") or []
+        if theatres and not any(_theatre_hit(show, t) for t in theatres):
+            return False
+        formats = [f.lower() for f in (watch.get("formats") or [])]
+        if formats and not any(f in show["format"].lower() for f in formats):
+            return False
+    tc = show["time_code"]
+    if watch.get("time_after") and tc < _hhmm(watch["time_after"]):
         return False
-    if watch.get("time_after") and show["time_code"] < _hhmm(watch["time_after"]):
+    if watch.get("time_before") and tc > _hhmm(watch["time_before"]):
         return False
-    if watch.get("time_before") and show["time_code"] > _hhmm(watch["time_before"]):
+    times = [str(t).strip().lower() for t in (watch.get("times") or [])]
+    if times and not any(
+        TIME_PRESETS[t][0] <= tc < TIME_PRESETS[t][1] for t in times if t in TIME_PRESETS
+    ):
         return False
     return True
+
+
+def show_key(s: dict) -> str:
+    return f"{s['venue_code']}:{s['session_id']}"
+
+
+def classify_changes(hits: list, prev: dict) -> dict:
+    """Compare matching shows with what the last check saw.
+
+    prev maps show_key -> status ('' if unknown). Returns lists of shows per
+    alert type, most urgent first. A show that's sold out when first seen is
+    remembered silently, so it can trigger 'available again' later. If nothing
+    matching was seen before for this date, its shows count as 'date opened'."""
+    out = {"new_date": [], "new_theatre": [], "back": [], "new_show": []}
+    seen_venues = {k.split(":", 1)[0] for k in prev}
+    for s in hits:
+        k = show_key(s)
+        if k in prev:
+            if prev[k] == "sold out" and s["status"] != "sold out":
+                out["back"].append(s)
+            continue
+        if s["status"] == "sold out":
+            continue
+        if not prev:
+            out["new_date"].append(s)       # this date had nothing matching before
+        elif s["venue_code"] not in seen_venues:
+            out["new_theatre"].append(s)
+        else:
+            out["new_show"].append(s)
+    return out
+
+
+ALERT_TITLES = {
+    "new_date": "Bookings OPEN",
+    "new_theatre": "New theatre open",
+    "back": "Available again",
+    "new_show": "New shows",
+}
+URGENT = {"new_date", "new_theatre", "back"}
 
 
 # --------------------------------------------------------------------------- #
@@ -265,9 +336,11 @@ def notify_settings(cfg: dict) -> dict:
     return n
 
 
-def notify(cfg: dict, title: str, body: str, url: str) -> None:
+def notify(cfg: dict, title: str, body: str, url: str, level: str = "high") -> None:
+    """level: 'high' = loud everywhere and opens the booking page;
+    'normal' = with sound; 'silent' = arrives quietly (info, not actionable)."""
     n = notify_settings(cfg)
-    if n.get("desktop", True):
+    if n.get("desktop", True) and level != "silent":
         try:
             notify_desktop(title, body)
         except Exception as e:
@@ -290,7 +363,7 @@ def notify(cfg: dict, title: str, body: str, url: str) -> None:
                 body.encode("utf-8"),
                 {
                     "Title": title.encode("ascii", "ignore").decode(),
-                    "Priority": "urgent",
+                    "Priority": {"high": "urgent", "normal": "default"}.get(level, "low"),
                     "Tags": "ticket,movie_camera",
                     "Click": url,
                 },
@@ -303,13 +376,14 @@ def notify(cfg: dict, title: str, body: str, url: str) -> None:
             _post(
                 f"https://api.telegram.org/bot{tg['bot_token']}/sendMessage",
                 urllib.parse.urlencode(
-                    {"chat_id": tg["chat_id"], "text": f"{title}\n{body}\n{url}"}
+                    {"chat_id": tg["chat_id"], "text": f"{title}\n{body}\n{url}",
+                     "disable_notification": "true" if level == "silent" else "false"}
                 ).encode(),
                 {"Content-Type": "application/x-www-form-urlencoded"},
             )
         except Exception as e:
             log(f"telegram failed: {e}")
-    if n.get("open_browser", True) and url:
+    if n.get("open_browser", True) and url and level == "high":
         webbrowser.open(url)
 
 
@@ -346,7 +420,7 @@ def record_failure(cfg: dict, state: dict, url: str) -> None:
     if state["_failures"] == FAILURE_ALERT_AFTER:
         notify(cfg, "BMS tracker is NOT working",
                f"{FAILURE_ALERT_AFTER} page loads in a row failed (blocked or BMS changed). "
-               "Shows may open without an alert. Check the run logs.", url)
+               "Shows may open without an alert. Check the run logs.", url, level="normal")
     save_state(state)
 
 
@@ -356,7 +430,10 @@ def check_once(cfg: dict, browser: Browser, state: dict) -> None:
         if not watch.get("enabled", True):
             continue
         name = watch.get("name") or watch["url"]
-        for d in watch.get("dates") or []:
+        dates = watch.get("dates") or [
+            dt.date.today() + dt.timedelta(days=i) for i in range(int(watch.get("days_ahead", 7)))
+        ]
+        for d in dates:
             date_code = to_date_code(d)
             if date_code < today:
                 continue
@@ -377,20 +454,33 @@ def check_once(cfg: dict, browser: Browser, state: dict) -> None:
             all_shows = extract_shows(data)
             hits = [s for s in all_shows if matches(s, watch, date_code)]
             key = f"{name}|{date_code}"
-            known = set(state.get(key, []))
-            new = [s for s in hits if f"{s['venue_code']}:{s['session_id']}" not in known]
+            prev = state.get(key) or {}
+            if isinstance(prev, list):  # older state format: list of keys
+                prev = {k: "" for k in prev}
+            changes = classify_changes(hits, prev)
+            n_changes = sum(len(v) for v in changes.values())
             opened = any(s["date_code"] == date_code for s in all_shows)
             log(f"{name} {fmt_date(date_code)}: "
                 f"{'open' if opened else 'not open yet'}, "
-                f"{len(hits)} matching show(s), {len(new)} new")
-            if new:
-                lines = [f"{s['venue_name']} {s['time']}"
-                         f"{' ' + s['format'] if s['format'] else ''} ({s['status']})"
-                         for s in new[:12]]
-                if len(new) > 12:
-                    lines.append(f"... and {len(new) - 12} more")
-                notify(cfg, f"BMS: {name} - {fmt_date(date_code)}", "\n".join(lines), url)
-                state[key] = sorted(known | {f"{s['venue_code']}:{s['session_id']}" for s in new})
+                f"{len(hits)} matching show(s), {n_changes} change(s)")
+            if n_changes:
+                sections, kinds = [], [k for k, v in changes.items() if v]
+                for kind in kinds:
+                    shows = changes[kind]
+                    lines = [f"  {s['venue_name']} {s['time']}"
+                             f"{' ' + s['format'] if s['format'] else ''} ({s['status']})"
+                             for s in shows[:10]]
+                    if len(shows) > 10:
+                        lines.append(f"  ... and {len(shows) - 10} more")
+                    sections.append(f"{ALERT_TITLES[kind]}:\n" + "\n".join(lines))
+                level = "high" if URGENT & set(kinds) else "normal"
+                notify(cfg, f"{ALERT_TITLES[kinds[0]]}: {name} - {fmt_date(date_code)}",
+                       "\n\n".join(sections), url, level=level)
+            new_state = {show_key(s): s["status"] for s in hits}
+            if new_state != prev:
+                # Remember shows that vanished too (BMS sometimes hides full ones),
+                # so they don't alert again as "new" when they reappear.
+                state[key] = {**prev, **new_state}
                 save_state(state)
             time.sleep(random.uniform(3, 8))  # be gentle between page loads
 

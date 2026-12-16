@@ -41,10 +41,15 @@ jobs:
       - name: Save state
         if: always()
         run: |
-          if [ -f state.json ] && [ -n "$(git status --porcelain state.json)" ]; then
-            git config user.name "bms-tracker"
-            git config user.email "bms-tracker@users.noreply.github.com"
-            git add state.json
-            git commit -m "Update tracker state"
-            git pull --rebase -X theirs && git push
-          fi
+          [ -f state.json ] && [ -n "$(git status --porcelain state.json)" ] || exit 0
+          git config user.name "bms-tracker"
+          git config user.email "bms-tracker@users.noreply.github.com"
+          git add state.json
+          git commit -m "Update tracker state [skip ci]"
+          # A lost state save means repeat alerts next run, so retry the push.
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase -X theirs origin main && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $attempt
+          done
+          echo "::warning::Could not save state.json after 5 attempts"

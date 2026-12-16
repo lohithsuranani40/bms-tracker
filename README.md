@@ -10,8 +10,13 @@ and time window you choose, so you can book right away.
   showtimes data embedded in the page.
 - If a date isn't open yet, BMS quietly shows the nearest open date instead.
   The tracker checks each show's own date, so this never causes a false alert.
-- Each new matching show (new theatre or new time) alerts you once. Already
-  alerted shows are remembered in `state.json`.
+- It compares each check with the last one (saved in `state.json`) and alerts on:
+  - **Bookings OPEN**: the first matching shows for a date (loud)
+  - **New theatre open**: a theatre you want starts selling (loud)
+  - **Available again**: a sold-out show has seats again (loud)
+  - **New shows**: more show times added (normal)
+- Filters: per-theatre format rules (`"Prasads:PCX"`, `"AMB:*"`), time presets
+  (`morning`, `evening`, `night`...), and dates (or the next 7 days by default).
 - Alerts: a Windows toast with an alarm sound, the booking page opens in your
   browser, and optionally a phone push (ntfy) or a Telegram message.
 

@@ -39,7 +39,7 @@ class NotifyTest(unittest.TestCase):
 
     def test_failure_alert_fires_once(self):
         state, sent = {}, []
-        with mock.patch.object(t, "notify", lambda *a: sent.append(a[1])), \
+        with mock.patch.object(t, "notify", lambda *a, **k: sent.append(a[1])), \
              mock.patch.object(t, "save_state", lambda s: None):
             for _ in range(t.FAILURE_ALERT_AFTER + 3):
                 t.record_failure({}, state, "u")
