@@ -227,6 +227,18 @@ $app = '{{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}}\\WindowsPowerShell\\v1.0\\power
 IN_CLOUD = bool(os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"))
 
 
+def load_dotenv(path: Path = HERE / ".env") -> None:
+    """Load KEY=VALUE lines from a local, git-ignored .env file so tokens
+    never go in config.yaml (which is pushed to the public repo)."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
 def notify_settings(cfg: dict) -> dict:
     """Config file settings, overridden by environment variables (used for
     secrets in the cloud so tokens never sit in the repo)."""
@@ -420,6 +432,7 @@ def main() -> None:
     ap.add_argument("--test-notify", action="store_true", help="send a test alert")
     ap.add_argument("cmd", nargs="*", help="theatres <movie-url> [YYYY-MM-DD]")
     a = ap.parse_args()
+    load_dotenv()
     cfg_path = Path(a.config)
     if a.test_notify:
         notify(load_config(cfg_path), "BMS tracker test",

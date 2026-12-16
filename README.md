@@ -17,6 +17,12 @@ and time window you choose, so you can book right away.
 
 ## Run it in the cloud (PC can be off)
 
+> **Status (16 Dec 2026): BookMyShow blocks GitHub's servers.** The first cloud
+> run couldn't load any showtimes page, so the schedule is disabled in the
+> Actions tab. Run the tracker on a machine on a home internet connection
+> instead (your PC, or an always-on device like a Raspberry Pi). The steps below
+> are kept in case BookMyShow stops blocking GitHub.
+
 GitHub Actions runs a check every ~5 minutes on GitHub's servers for free and
 sends alerts to Telegram and/or WhatsApp.
 
@@ -48,6 +54,12 @@ Things to know:
   Re-enable from the Actions tab if that happens.
 
 ## Run it on your PC
+
+### Alert tokens (keep them out of the public repo)
+
+Copy `.env.example` to `.env` and fill in your Telegram and/or WhatsApp
+details. `.env` is git-ignored, so it never gets pushed. Don't put tokens in
+`config.yaml`: that file is public.
 
 ### Setup (once)
 
