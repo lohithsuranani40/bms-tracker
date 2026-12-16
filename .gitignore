@@ -2,3 +2,5 @@ browser-profile/
 __pycache__/
 .venv/
 .env
+extension/secrets.json
+node_modules/

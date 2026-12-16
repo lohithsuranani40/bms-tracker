@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "BMS Ticket Alerts",
+  "version": "1.0.0",
+  "description": "Checks BookMyShow showtimes for your movies, theatres and dates, and alerts you on Telegram when shows open.",
+  "permissions": ["alarms", "storage", "tabs", "scripting", "notifications"],
+  "host_permissions": ["https://in.bookmyshow.com/*", "https://api.telegram.org/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "BMS Ticket Alerts", "default_popup": "popup.html", "default_icon": "icon128.png" },
+  "options_page": "options.html",
+  "icons": { "128": "icon128.png" }
+}

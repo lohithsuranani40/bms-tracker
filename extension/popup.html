@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>BMS Ticket Alerts</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { width: 380px; padding: 14px; }
+    .meta { color: var(--muted); font-size: 12.5px; margin: 2px 0 10px; }
+    .row { gap: 8px; margin-bottom: 10px; }
+    .row > * { flex: 1 1 auto; }
+  </style>
+</head>
+<body>
+  <h1 style="font-size:16px">BMS Ticket Alerts</h1>
+  <div class="meta" id="meta">Loading...</div>
+  <div class="row">
+    <button class="primary" id="check">Check now</button>
+    <button id="settings">Settings</button>
+  </div>
+  <pre class="log" id="log"></pre>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

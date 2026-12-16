@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BMS Ticket Alerts settings</title>
+  <link rel="stylesheet" href="style.css">
+  <style> main { max-width: 760px; margin: 0 auto; padding: 24px 16px 60px; } </style>
+</head>
+<body>
+<main>
+  <h1>BMS Ticket Alerts</h1>
+  <p class="hint">Checks BookMyShow in a minimized browser window and messages you on Telegram when matching shows open.
+    Your browser must be open for checks to run.</p>
+
+  <h2>Movies to watch</h2>
+  <div id="watches"></div>
+  <button id="add">+ Add movie</button>
+
+  <h2>Alerts</h2>
+  <div class="card">
+    <div class="row">
+      <div><label for="token">Telegram bot token</label><input id="token" type="password" autocomplete="off"></div>
+      <div><label for="chat">Telegram chat id</label><input id="chat" type="text" autocomplete="off"></div>
+    </div>
+    <div class="row">
+      <div><label for="interval">Check every (minutes)</label><input id="interval" type="number" min="1" max="60"></div>
+      <div>
+        <label class="check"><input id="desktop" type="checkbox"> Desktop pop-ups</label>
+        <label class="check"><input id="openTab" type="checkbox"> Open booking page on urgent alerts</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:16px">
+    <div style="flex:0 0 auto"><button class="primary" id="save">Save</button></div>
+    <div style="flex:0 0 auto"><button id="test">Send test alert</button></div>
+    <div style="flex:0 0 auto"><button id="reset">Reset alert memory</button></div>
+    <span id="status" class="status"></span>
+  </div>
+  <p class="hint">"Reset alert memory" forgets which shows you were already told about, so currently open shows alert again.</p>
+</main>
+
+<template id="watch-tpl">
+  <div class="card watch">
+    <div class="card-head">
+      <label class="check" style="margin:0"><input class="w-enabled" type="checkbox"> Active</label>
+      <button class="link w-remove">Remove</button>
+    </div>
+    <label>Name</label><input class="w-name" type="text" placeholder="Avengers Doomsday">
+    <label>BookMyShow movie link</label>
+    <input class="w-url" type="text" placeholder="https://in.bookmyshow.com/movies/hyderabad/avengers-doomsday/ET00439706">
+    <p class="hint">Open the movie on BookMyShow in your city and language, and copy the address.</p>
+    <label>Dates</label><input class="w-dates" type="text" placeholder="2026-12-25, 2026-12-26">
+    <p class="hint">Leave empty to check the next 7 days.</p>
+    <label>Theatres and formats</label><input class="w-rules" type="text" placeholder="AMB, Prasads:PCX, Allu">
+    <p class="hint">Comma-separated. "AMB" = any format at AMB. "Prasads:PCX" = only PCX at Prasads. Empty = every theatre.</p>
+    <label>Show times</label>
+    <div class="w-times">
+      <label class="check"><input type="checkbox" value="morning"> Morning (6-12)</label>
+      <label class="check"><input type="checkbox" value="afternoon"> Afternoon (12-4)</label>
+      <label class="check"><input type="checkbox" value="evening"> Evening (4-7)</label>
+      <label class="check"><input type="checkbox" value="night"> Night (7-12)</label>
+      <label class="check"><input type="checkbox" value="late night"> Late night (12-6)</label>
+    </div>
+    <p class="hint">None ticked = any time.</p>
+  </div>
+</template>
+<script type="module" src="options.js"></script>
+</body>
+</html>

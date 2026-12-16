@@ -3,6 +3,30 @@
 Alerts you when BookMyShow opens shows for the movie, theatres, dates, formats
 and time window you choose, so you can book right away.
 
+## Recommended: the browser extension (`extension/`)
+
+BookMyShow blocks automated browsers (Playwright, headless or not) and cloud
+servers like GitHub Actions. The extension avoids both: it runs inside your own
+Edge or Chrome and reloads the showtimes page in a minimized window every few
+minutes, the same as pressing F5. Same filters and alert types as the Python
+tracker, with alerts on Telegram and as desktop pop-ups.
+
+**Install (once):**
+1. Open `edge://extensions` (or `chrome://extensions`).
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and pick the `extension` folder.
+4. Click the extension's icon, then **Settings**: add your movie link, dates,
+   theatres (`AMB, Prasads:PCX`) and show times, and enter your Telegram bot token
+   and chat id. You can also put them in `extension/secrets.json` (copy
+   `secrets.example.json`; it's git-ignored) before loading.
+5. Click **Send test alert**, then **Save**.
+
+It only checks while that browser is open. To keep checking when no Edge window
+is open, turn on Edge > Settings > System > "Continue running background
+extensions and apps when Microsoft Edge is closed".
+
+Run the extension's logic tests with `node --test extension/test/`.
+
 ## How it works
 
 - It opens the movie's BookMyShow showtimes page for each date in your **own
